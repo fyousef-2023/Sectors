@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القطاعات والأجهزة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ ومهني، مرجع داخلي سريع للفريق
+   IDEA: لوحة تصنيف — كل قطاع "درج" ملوّن بداخله بطاقات الأنشطة
+   PICTURE: شريط عدّادات القطاعات + توزيع الأجهزة أعلى الصفحة
+   COLOUR and TYPE: بنفسجي رأسي، تركوازي للتنقل، كهرماني للتنبيه؛ Cairo + IBM Plex Sans Arabic
+   LAYOUT: رأس بنفسجي، شرائح تنقل، أدوات بحث وتصفية، ثم كتل القطاعات */
+:root{color-scheme:light dark;--bg:light-dark(#F5F9F9,#0f1517);--panel:light-dark(#fff,#172024);--ink:light-dark(#1d2b2f,#e7eff0);--mut:light-dark(#5d6f73,#9fb1b4);--line:light-dark(#dde8e9,#26343a);--pur:#4A2C7A;--teal:#0E8C8C;--amb:#E8A33D;--tl:light-dark(#e3f4f3,#12302f);--pl:light-dark(#efe9f7,#2a2140);--al:light-dark(#fdf3e2,#3a2c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cairo,"IBM Plex Sans Arabic",sans-serif;margin:0;line-height:1.2;text-wrap:balance}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(4vw,16px)}
+html{scroll-padding-top:80px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pur);color:#fff;border-bottom:5px solid var(--teal)}
+header .wrap{padding-block:clamp(26px,4vw,48px)}
+header h1{font-size:clamp(28px,4.2vw,44px);font-weight:800}
+header p{margin:.5em 0 0;opacity:.88;max-width:62ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:24px}
+.st{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 14px}
+.st b{display:block;font:800 clamp(24px,3vw,32px)/1.1 Cairo,sans-serif}
+.st span{font-size:14px;opacity:.85}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin-top:18px;background:rgba(255,255,255,.15)}
+.bar i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px;opacity:.9}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;background:var(--c)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>القطاعات وأنواع الأنشطة والأجهزة المعتمدة</h1>
+    <p>مرجع سريع يوضح تصنيف كل نشاط تجاري ضمن القطاع (Cluster) ونوع الجهاز المخصص له.</p>
+    <div class="stats" id="stats"></div>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:10px;scrollbar-width:thin}
+nav a{flex:none;text-decoration:none;color:var(--teal);background:var(--tl);border:1px solid transparent;border-radius:99px;padding:8px 14px;font:600 14px Cairo,sans-serif;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+nav a:hover,nav a:focus-visible{border-color:var(--teal);outline:none}
+nav a small{background:var(--panel);border-radius:99px;padding:0 7px;font-size:12px}
+@media(max-width:900px){nav{position:static}}
+</style>
+<nav aria-label="القطاعات"><div class="wrap" id="nav"></div></nav>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:22px 6px}
+.tools input{flex:1 1 260px;font:16px "IBM Plex Sans Arabic",sans-serif;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:46px}
+.tools input:focus-visible,.seg button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:600 14px Cairo,sans-serif;border:0;background:none;color:var(--mut);padding:8px 14px;border-radius:9px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.count{font-size:14px;color:var(--mut);width:100%}
+</style>
+<div class="wrap tools">
+  <input id="q" type="search" placeholder="ابحث عن نشاط… (عربي أو English)" aria-label="بحث">
+  <div class="seg" role="group" aria-label="نوع الجهاز">
+    <button data-d="all" aria-pressed="true">الكل</button>
+    <button data-d="A" aria-pressed="false">Android</button>
+    <button data-d="W" aria-pressed="false">Windows</button>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+</div>
+
+<style>
+.cl{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-block:18px;overflow:hidden}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:16px 20px;border-bottom:1px solid var(--line);border-inline-start:6px solid var(--c)}
+.ch h2{font-size:22px}
+.ch .code{font:700 14px Cairo,sans-serif;background:var(--c);color:#fff;border-radius:8px;padding:2px 10px}
+.ch .meta{margin-inline-start:auto;font-size:14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.card .ar{font-weight:600;line-height:1.45}
+.card .en{font-size:13px;color:var(--mut);direction:ltr;text-align:right}
+.dv{align-self:flex-start;font:600 13px Cairo,sans-serif;border-radius:99px;padding:2px 10px;display:inline-flex;gap:6px;align-items:center}
+.dv.A{background:var(--tl);color:var(--teal)}
+.dv.W{background:var(--pl);color:light-dark(var(--pur),#c9b3ee)}
+.dv svg{width:14px;height:14px}
+.empty{text-align:center;color:var(--mut);padding:40px 0}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+.dev{padding-block:10px 30px}
+.dev h2{font-size:24px;margin-bottom:6px}
+.dev>p{color:var(--mut);margin:0 0 14px}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.dc h3{font-size:18px}
+.dc .md{display:inline-block;margin-top:6px;font:700 13px Cairo,sans-serif;background:var(--tl);color:var(--teal);border-radius:8px;padding:2px 10px;direction:ltr}
+.dc ul{margin:12px 0 0;padding-inline-start:18px}
+.dc li{margin-bottom:4px}
+.warn{background:var(--al);border-radius:10px;padding:8px 12px;margin-top:12px;font-size:15px}
+.warn b{color:light-dark(#9a5e08,var(--amb))}
+</style>
+<section class="wrap dev" id="devices">
+  <h2>ملاحظات الأجهزة</h2>
+  <p>اشتراطات إصدار الأجهزة كما وردت في جدول التصنيف.</p>
+  <div class="dg">
+    <article class="dc">
+      <h3>جهاز كاشير بشاشة لمس مع قبول المدفوعات</h3>
+      <span class="md">Android · N-H63</span>
+      <div class="warn"><b>شرط:</b> يجب أن يُصرف معه راوتر لعملاء المنشآت.</div>
+    </article>
+    <article class="dc">
+      <h3>Sunmi V3 Mix</h3>
+      <span class="md">Android · N-H61</span>
+      <ul><li>للمستحقين لأجهزة الأندرويد.</li></ul>
+      <div class="warn"><b>ممنوع:</b> إصدار أي جهاز إضافي معه.</div>
+    </article>
+    <article class="dc">
+      <h3>Sunmi Version 3</h3>
+      <span class="md">Android · H69</span>
+      <ul><li>للمستحقين لأجهزة الأندرويد فقط.</li></ul>
+      <div class="warn"><b>ممنوع:</b> إصدار أي جهاز إضافي معه.</div>
+    </article>
+  </div>
+</section>
+
+<style>
+footer{border-top:4px solid var(--teal);background:var(--pur);color:#fff;font-size:14px;text-align:center;padding:18px 16px}
+</style>
+<footer>إعداد: قسم الجودة — فريق نجاح العملاء | رِواء | ديسمبر 2026</footer>
+
+<script>
+{
+const CL={A:{n:"التجزئة",e:"Retail",c:"#0E8C8C"},B:{n:"الأغذية والمشروبات",e:"F&B",c:"#E8A33D"},C:{n:"الخدمات الاستهلاكية",e:"Consumer Services",c:"#7A4FB5"},D:{n:"خدمات الأعمال",e:"Business Services",c:"#2F6FB0"},E:{n:"أخرى",e:"Other",c:"#7B8A8E"}};
+const R=`الإستشارات او الأنشطة القانونية|D|A
+مقاولات|D|A
+الديكور او التصميم|D|A
+النشر او الدعاية والإعلان|D|A
+عقارات|D|A
+المخازن او النقل او المناديب|D|A
+ورش او مغاسل او زينة السيارات|C|A
+العمالة المنزلية|C|A
+مغسلة ملابس|C|A
+مجمعات طبية وعيادات|C|A
+الصالونات والحلاقة والمساج|C|A
+الأندية او الملاعب الرياضية|C|A
+خدمات الإقامة المؤقتة (شقق او قاعات زواج او شاليهات او ادارة فعاليات او صوتيات)|C|A
+معاهد تدريب|C|A
+مخابز او حلويات|B|A
+أخرى|E|A
+محطة وقود|A|A
+مصانع -تصنيع|A|A
+خدمات تجهيز المباني-Building Fit-out Services|D|A
+شركات التنظيف والتعقيم ومكافحة الحشرات-Cleaning, Sterilization and Pest Control Companies|D|A
+التمويل-Financing|D|A
+تاجير و صيانة المعدات الثقيله-Heavy Equipment Rental and Maintenance|D|A
+المراقبة الامنيه-Security Monitoring|D|A
+مكتب الخدمات-Services Office|D|A
+معارض-Showrooms|D|A
+إنشاء حمامات السباحة-Swimming Pool Construction|D|A
+شركات حلول التقنية-Technology Solutions Companies|D|A
+تاجير الدراجات الهوائية والناريه والكرفانات-Bicycle, Motorcycle and Caravan Rental|C|A
+مكاتب تاجير السيارات-Car Rental Offices|C|A
+الأنشطة الخيرية-Charitable Activities|C|A
+ميادين و صالات الفروسيه-Equestrian Fields and Halls|C|A
+تجهيز وتنظيم حفلات الزواج والمناسبات الخاصة والعامه|C|A
+صيانة الدرجات النارية والهوائيه-Motorcycle and Bicycle Maintenance|C|A
+متاحف وترفية|C|A
+تاجير المعدات المختلفة مثل آلة الايسكريم-Various Equipment Rental|D|A
+تأجير كافة أنواع فساتين الأفراح ومستلزماتها-Wedding Dress and Accessories Rental|C|A
+تعبئة المياه الصحيه-Bottled Water Packaging|A|A
+خزانات المياه والانابيب-Water Tanks and Pipes|A|A
+عربات الطعام وسيارات الأيسكريم والاكشاك-Food Trucks, Ice Cream Trucks and Kiosks|B|A
+الدراجات الناريه والهوائيه-Motorcycles and Bicycles|A|A
+الالعاب وكافة ملحقاتها-Toys and All Accessories|A|A
+مستلزمات الرحلات واسلحة الصيد والسيوف والخناجر-Travel Supplies, Hunting Weapons, Swords and Daggers|A|A
+الكافيهات ومحلات العصائر|B|A
+مطاعم وبوفيات|B|A
+كماليات|A|A
+ملحمة|A|A
+معرض سيارات|A|A
+خضار او فواكة او تمور|A|A
+هدايا او ورد او حرف او تحف او مشاتل|A|A
+ذهب ومجوهرات واكسسوارات|A|A
+الأجهزة المنزلية|A|A
+الغاز المنزلي اوالفحم|A|A
+محل نظارات|A|A
+العطور او منتجات التجميل|A|A
+حيوانات اليفة او بيطري|A|A
+الشيشة والمعسل والسيجار|A|A
+الماء والمرطبات|A|A
+النسيج او الخياطة (تشمل السجاد والستائر)|C|W
+المناحل وانتاج العسل الطبيعي بانواعه-Apiaries and Natural Honey Production|A|W
+المعدات الثقيلة ومستلزماتها-Heavy Equipment and Supplies|A|W
+الانارة والمصابيح-Lighting and Lamps|A|W
+امن وسلامة|A|W
+تجهيز أدوات المحلات و المطاعم-Shop and Restaurant Equipment Supply|A|W
+المعدات الرياضيه-Sports Equipment|A|W
+بيع قطع غيار السيارات|A|W
+مكتبة او مطبعة او استديو تصوير|A|W
+أدوات بناء أو سباكة او نجارة او حدادة او زجاج|A|W
+الملابس والأحذية وعبايات|A|W
+الأثاث او المطابخ|A|W
+البقالات او السوبرماركت او مواد غذائية|A|W
+صيدلية وبضائع طبية|A|W
+محمصة اوعطارة او مكسرات|A|W
+الاتصالات والتقنية (تشمل الجوالات والكمبيوترات)|A|W`.split("\n").map(l=>{const[n,c,d]=l.split("|");const m=n.match(/^(.*?)-([A-Za-z].*)$/);return{ar:(m?m[1]:n).trim(),en:m?m[2].trim():"",c,d}});
+const DN={A:"Android",W:"Windows"};
+const ic={A:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="1" width="8" height="14" rx="2"/></svg>',W:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="3" width="14" height="9" rx="1.5"/><rect x="5" y="13" width="6" height="1.5"/></svg>'};
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const order=["A","B","C","D","E"];
+const by=k=>R.filter(r=>r.c===k);
+const nA=R.filter(r=>r.d==="A").length,nW=R.length-nA;
+document.getElementById("stats").innerHTML=[[R.length,"نشاط تجاري"],[order.length,"قطاعات"],[nA,"نشاط بجهاز Android"],[nW,"نشاط بجهاز Windows"]].map(([v,t])=>`<div class="st"><b>${v}</b><span>${t}</span></div>`).join("");
+document.getElementById("bar").innerHTML=order.map(k=>`<i style="width:${by(k).length/R.length*100}%;background:${CL[k].c}"></i>`).join("");
+document.getElementById("legend").innerHTML=order.map(k=>`<span style="--c:${CL[k].c}">${CL[k].n} (${by(k).length})</span>`).join("");
+document.getElementById("nav").innerHTML=order.map(k=>`<a href="#c-${k}">${CL[k].n}<small>${by(k).length}</small></a>`).join("")+`<a href="#devices">ملاحظات الأجهزة</a>`;
+let dev="all";const q=document.getElementById("q"),main=document.getElementById("main");
+const norm=s=>s.toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
+function render(){
+  const t=norm(q.value.trim());let shown=0;
+  const html=order.map(k=>{
+    const all=by(k),list=all.filter(r=>(dev==="all"||r.d===dev)&&(!t||norm(r.ar+" "+r.en).includes(t)));
+    shown+=list.length;if(!list.length)return"";
+    const a=all.filter(r=>r.d==="A").length,w=all.length-a;
+    return`<section class="cl" id="c-${k}" style="--c:${CL[k].c}"><div class="ch"><span class="code">${k}</span><h2>${CL[k].n}</h2><span lang="en">${CL[k].e}</span><span class="meta">${all.length} نشاط · Android ${a} · Windows ${w}</span></div><div class="grid">${list.map(r=>`<div class="card"><div class="ar">${esc(r.ar)}</div>${r.en?`<div class="en" lang="en">${esc(r.en)}</div>`:""}<span class="dv ${r.d}">${ic[r.d]}${DN[r.d]}</span></div>`).join("")}</div></section>`}).join("");
+  main.innerHTML=html||`<p class="empty">لا توجد أنشطة مطابقة.</p>`;
+  document.getElementById("count").textContent=`عرض ${shown} من ${R.length} نشاط`;
+}
+q.addEventListener("input",render);
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{dev=b.dataset.d;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()}));
+render();
+}
+</script>
+</body>
+</html>
